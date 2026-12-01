@@ -247,6 +247,16 @@ export function FormVendas({
       )}
 
       {state?.erro && <div className="anexo-erro mt-3">{state.erro}</div>}
+      {/* O Nº já é de outro Aceite do mesmo cliente: é o pedido revisado? Marcar e salvar/liberar de novo. */}
+      {state?.assumir && (
+        <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm">
+          <input type="checkbox" name="assumirNumero" className="mt-0.5 h-4 w-4 accent-primary" />
+          <span>
+            <b>Sim, é o mesmo pedido revisado: assumir o Nº {state.assumir.numero}.</b> O Aceite anterior{state.assumir.orcamento ? ` (orçamento ${state.assumir.orcamento})` : ""} fica encerrado como
+            “substituído”, sem cancelar a OF nem o pedido no ERP. A OF e os Pedidos de Material passam para este Aceite, e Compras confere a quantidade. Depois de marcar, clique em Salvar ou Liberar de novo.
+          </span>
+        </label>
+      )}
       {!state?.erro && state?.ok && <div className="mt-3 text-sm text-good">{state.ok}</div>}
       <AcoesBar>
         <Button type="submit" value="salvar" variant="outline" disabled={pending}>

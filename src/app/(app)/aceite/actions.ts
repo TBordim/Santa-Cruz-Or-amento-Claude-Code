@@ -25,6 +25,7 @@ import { SETOR_AVISO, type SetorAviso } from "@/lib/aceite/cancelamento";
 import { executarCancelamento } from "@/lib/aceite/cancelar";
 import { operacoesDosLotes, type LoteEnviado } from "@/lib/aceite/gravar-lotes";
 import { erroPorArtePendente } from "@/lib/protocolos/arte";
+import { substituirAceite } from "@/lib/aceite/substituir";
 
 // Ações do módulo Aceite (Vendas e Engenharia). Pedido de Material mora no módulo Compras
 // (compras/actions.ts) e a data de entrega no módulo PCP (pcp/actions.ts).
@@ -103,9 +104,35 @@ export async function salvarVendas(_prev: FormState, formData: FormData): Promis
 
   // Nº do Aceite vem do ERP (Vendas digita). Não pode repetir em outro Aceite.
   const numero = String(formData.get("numero") ?? "").trim() || null;
+  // Pedido revisado (o cliente acrescentou item e o orçamento foi refeito): o Aceite novo pode assumir o Nº, a OF e
+  // os Pedidos de Material do anterior, que fica encerrado como "substituído" (ver substituirAceite).
+  let substituicao: Awaited<ReturnType<typeof substituirAceite>> = { operacoes: [], numeroOF: null };
   if (numero) {
-    const outro = await prisma.aceite.findFirst({ where: { numero, NOT: { id } }, select: { id: true } });
-    if (outro) return { erro: `O Aceite nº ${numero} já está registrado em outro pedido.` };
+    const outro = await prisma.aceite.findFirst({
+      where: { numero, NOT: { id } },
+      include: {
+        orcamento: { select: { numeroOrcamento: true, clienteChave: true, cnpj: true } },
+        pedidosMaterial: { select: { id: true, status: true } },
+        entregas: { select: { id: true } },
+      },
+    });
+    if (outro) {
+      const atual = await prisma.orcamento.findUniqueOrThrow({ where: { id: a.orcamentoId }, select: { numeroOrcamento: true, clienteChave: true, cnpj: true } });
+      const mesmoCliente = (!!atual.clienteChave && atual.clienteChave === outro.orcamento.clienteChave) || (!!atual.cnpj && atual.cnpj === outro.orcamento.cnpj);
+      const rotuloEtapa = ETAPAS_ACEITE.find((e) => e.key === outro.etapa)?.label ?? outro.etapa;
+      const refOutro = outro.orcamento.numeroOrcamento ? `do orçamento ${outro.orcamento.numeroOrcamento}` : "de outro orçamento";
+      if (!mesmoCliente) return { erro: `O Aceite nº ${numero} já está registrado em outro pedido.` };
+      if (outro.etapa === "CONCLUIDO" || outro.entregas.length > 0) {
+        return { erro: `O Aceite nº ${numero} ${refOutro} já teve entrega: não dá para assumir o número.` };
+      }
+      if (formData.get("assumirNumero") !== "on") {
+        return {
+          erro: `O Aceite nº ${numero} já está registrado ${refOutro} (${rotuloEtapa}). Se é o mesmo pedido revisado, confirme abaixo para assumir o número.`,
+          assumir: { numero, orcamento: outro.orcamento.numeroOrcamento ?? "", etapa: rotuloEtapa },
+        };
+      }
+      substituicao = substituirAceite({ outro, novoId: id, novoOrcamento: atual.numeroOrcamento, numero, nome, agora });
+    }
   }
 
   if (liberar) {
@@ -141,10 +168,13 @@ export async function salvarVendas(_prev: FormState, formData: FormData): Promis
   const gravarCodigos = await operacaoCodigosCliente(a.orcamentoId, formData);
 
   await prisma.$transaction([
+    // Primeiro o Aceite antigo solta o Nº (único); só depois o novo o recebe.
+    ...substituicao.operacoes,
     ...gravarCodigos,
     prisma.aceite.update({
     where: { id },
     data: {
+      ...(substituicao.numeroOF && !a.numeroOF ? { numeroOF: substituicao.numeroOF } : {}),
       temProdutoAcabado,
       estoqueVerificadoEm: estoque ? (a.estoqueVerificadoEm ?? agora) : null,
       estoqueVerificadoPor: estoque ? (a.estoqueVerificadoPor ?? nome) : null,
