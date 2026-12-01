@@ -23,6 +23,27 @@ export const ETAPAS_ACEITE = [
 
 export type EtapaAceiteKey = (typeof ETAPAS_ACEITE)[number]["key"];
 
+// Setor que trabalha em cada etapa, para o "Voltar para…": quem devolve escolhe o setor, não anda etapa por etapa
+// (pedido da Karen em 02/12/2026).
+export const SETOR_DA_ETAPA: Record<EtapaAceiteKey, string> = {
+  VENDAS: "Vendas",
+  ENGENHARIA_MATERIAL: "Engenharia e Compras",
+  PCP: "PCP",
+  PEDIDO: "Vendas",
+  ATENDIMENTO: "Atendimento ao Cliente",
+  ENTREGA: "PCP",
+  CONCLUIDO: "Concluído",
+};
+
+// Etapas para as quais o Aceite pode voltar a partir de `etapa`: todas as anteriores, da mais próxima à mais distante.
+export function etapasParaVoltar(etapa: string): { key: EtapaAceiteKey; label: string; setor: string }[] {
+  const i = ETAPAS_ACEITE.findIndex((e) => e.key === etapa);
+  if (i <= 0) return [];
+  return ETAPAS_ACEITE.slice(0, i)
+    .map((e) => ({ key: e.key, label: e.label, setor: SETOR_DA_ETAPA[e.key] }))
+    .reverse();
+}
+
 export function etapaAceiteInfo(key: string) {
   return ETAPAS_ACEITE.find((e) => e.key === key);
 }

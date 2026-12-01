@@ -4,7 +4,7 @@ import { ArrowLeft, CornerUpLeft, TriangleAlert } from "lucide-react";
 import { podeEditar, ehAdmin } from "@/lib/permissions";
 import { carregarAceite } from "@/lib/aceite/dados";
 import type { SetorAceite } from "@/lib/aceite/setores";
-import { chegadaDoPapel, temAlertaPendente, situacaoPapelLabel, fmtDia, fmtQuantidade } from "@/lib/aceite/constantes";
+import { chegadaDoPapel, temAlertaPendente, situacaoPapelLabel, fmtDia, fmtQuantidade, etapasParaVoltar } from "@/lib/aceite/constantes";
 import { fmtMoney, fmtDateTime, classificacaoLabel } from "@/lib/orcamentos/constantes";
 import { parseQuantidade } from "@/lib/orcamentos/motor";
 import { lerItens, quantidadeTotal, calcularMontagens } from "@/lib/aceite/montagem";
@@ -197,8 +197,23 @@ export async function PaginaAceite({ id, ambiente, loteId }: { id: string; ambie
                   <input type="hidden" name="id" value={a.id} />
                   {a.lote && <input type="hidden" name="loteId" value={a.lote.id} />}
                   <input type="hidden" name="voltarPara" value={voltarLista} />
+                  {/* Aceite sem divisão, depois de Vendas: quem devolve escolhe o setor (não precisa passar por todos). */}
+                  {!a.lote && a.etapa !== "VENDAS" && etapasParaVoltar(a.etapa).length > 1 && (
+                    <select
+                      name="etapaDestino"
+                      defaultValue={etapasParaVoltar(a.etapa)[0].key}
+                      aria-label="Voltar para"
+                      className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+                    >
+                      {etapasParaVoltar(a.etapa).map((e) => (
+                        <option key={e.key} value={e.key}>
+                          {e.label} — {e.setor}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <Button type="submit" variant="outline" size="sm" className="gap-1.5">
-                    <CornerUpLeft className="h-3.5 w-3.5" /> {!a.lote && a.etapa === "VENDAS" ? "Voltar ao orçamento" : `Voltar etapa${a.lote ? " do lote" : ""}`}
+                    <CornerUpLeft className="h-3.5 w-3.5" /> {!a.lote && a.etapa === "VENDAS" ? "Voltar ao orçamento" : a.lote ? "Voltar etapa do lote" : etapasParaVoltar(a.etapa).length > 1 ? "Voltar para…" : "Voltar etapa"}
                   </Button>
                 </form>
               )}
