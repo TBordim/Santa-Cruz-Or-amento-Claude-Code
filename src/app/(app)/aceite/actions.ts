@@ -435,16 +435,26 @@ export async function voltarEtapaAceite(formData: FormData) {
   const ordem = ETAPAS_ACEITE.map((e) => e.key);
   const idx = ordem.indexOf(etapa);
   if (idx <= 0) return;
+  // Destino escolhido (qualquer etapa anterior); sem escolha, volta um passo, como sempre foi.
+  const escolhida = String(formData.get("etapaDestino") ?? "");
+  let alvo = idx - 1;
+  if (escolhida) {
+    const k = ordem.indexOf(escolhida as EtapaAceiteKey);
+    if (k < 0 || k >= idx) throw new Error("Etapa de destino inválida.");
+    alvo = k;
+  }
+  // Cada etapa de que o Aceite sai desfaz o que ela registrou (o mesmo de voltar um passo por vez).
+  const saindo = new Set<EtapaAceiteKey>(ordem.slice(alvo + 1, idx + 1));
   await prisma.aceite.update({
     where: { id },
     data: {
-      etapa: ordem[idx - 1],
+      etapa: ordem[alvo],
       // Do PCP de volta pra Engenharia e material: a Engenharia confirma de novo, senão o Aceite
       // voltaria pro PCP no primeiro movimento de PM.
-      ...(etapa === "PCP" ? { engenhariaEm: null, engenhariaPor: null } : {}),
-      ...(etapa === "ENGENHARIA_MATERIAL" ? { vendasLiberadoEm: null, vendasLiberadoPor: null } : {}),
-      ...(etapa === "ENTREGA" ? { clienteInformadoEm: null, clienteInformadoPor: null } : {}),
-      ...(etapa === "CONCLUIDO" ? { entregueEm: null, entregaConfirmadaEm: null, entregaConfirmadaPor: null, entregaObs: null, entregaSaldoCancelado: null, entregaCancelamentoMotivo: null } : {}),
+      ...(saindo.has("PCP") ? { engenhariaEm: null, engenhariaPor: null } : {}),
+      ...(saindo.has("ENGENHARIA_MATERIAL") ? { vendasLiberadoEm: null, vendasLiberadoPor: null } : {}),
+      ...(saindo.has("ENTREGA") ? { clienteInformadoEm: null, clienteInformadoPor: null } : {}),
+      ...(saindo.has("CONCLUIDO") ? { entregueEm: null, entregaConfirmadaEm: null, entregaConfirmadaPor: null, entregaObs: null, entregaSaldoCancelado: null, entregaCancelamentoMotivo: null } : {}),
     },
   });
   revalidarAceite();
