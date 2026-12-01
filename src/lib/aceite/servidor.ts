@@ -5,7 +5,8 @@ import type { AreaKey } from "@/lib/areas";
 
 // Peças de servidor que o Aceite, o módulo Compras e o módulo PCP usam juntos.
 
-export type FormState = { erro?: string; ok?: string } | undefined;
+// `assumir`: o Nº digitado já é de outro Aceite do mesmo cliente; a tela oferece "é o mesmo pedido revisado, assumir o Nº".
+export type FormState = { erro?: string; ok?: string; assumir?: { numero: string; orcamento: string; etapa: string } } | undefined;
 
 // Toda ação confere a permissão no servidor (a tela só esconde o botão). Devolve o nome de quem
 // fez, gravado junto de cada visto, como no resto do app.
