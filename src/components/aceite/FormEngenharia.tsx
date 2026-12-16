@@ -30,7 +30,7 @@ export function FormEngenharia({
   const [state, onSubmit, pending] = useFormActionSemReset(confirmarEngenharia, undefined);
   const novos = modelos.filter((m) => !m.codInterno);
   // Montagem e posições vêm do orçamento; aqui só se mostram (e se completam as posições, como no servidor).
-  const atual: ItemAceite[] = completarPosicoes(itens, capacidade);
+  const atual: ItemAceite[] = completarPosicoes(itens.filter((i) => i.quantidade), capacidade);
   const montagens = calcularMontagens(atual);
   const totalFolhas = montagens.reduce((s, m) => s + m.folhas, 0);
   return (

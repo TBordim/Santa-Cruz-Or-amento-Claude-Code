@@ -80,7 +80,7 @@ export function FormVendas({
     descricao: i.descricao,
     pedido: lerQuantidade(qtds[i.modeloId] ?? "") ?? 0,
     estoque: acabado === "sim" ? (lerQuantidade(estoques[i.modeloId] ?? "") ?? 0) : 0,
-  }));
+  })).filter((m) => m.pedido > 0);
   const lotesParaEnvio = lotes.map((l, n) => ({
     id: l.id,
     numero: n + 1,
@@ -114,11 +114,15 @@ export function FormVendas({
         {!dividido && <EditorDatasCliente datas={datas} onChange={setDatas} />}
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-medium text-foreground">Quantidade pedida por modelo</span>
+            <span className="text-sm font-medium text-foreground">
+              Quantidade pedida por modelo
+              <span className="block text-xs font-normal text-muted-foreground">Em BID ou pedido parcial, preencha só os modelos pedidos agora; os em branco ficam de fora deste pedido.</span>
+            </span>
             <span className="text-xs text-muted-foreground">
               Total {fmtQuantidade(total)}
               {qtdSO ? ` · SO ${fmtQuantidade(qtdSO)}` : ""}
-              {qtdSO && total && total !== qtdSO ? <b className="text-warn"> · diferente da SO, confira com o cliente</b> : ""}
+              {qtdSO && total && total < qtdSO ? <b className="text-foreground"> · saldo da SO: {fmtQuantidade(qtdSO - total)}</b> : ""}
+              {qtdSO && total > qtdSO ? <b className="text-warn"> · passa da SO, confira com o cliente</b> : ""}
             </span>
           </div>
           <div className={`grid grid-cols-1 gap-1.5 ${aceite.itens.length > 1 ? "md:grid-cols-2" : ""}`}>

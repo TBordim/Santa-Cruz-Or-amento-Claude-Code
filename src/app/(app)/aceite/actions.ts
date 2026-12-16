@@ -137,8 +137,8 @@ export async function salvarVendas(_prev: FormState, formData: FormData): Promis
 
   if (liberar) {
     if (!numero) return { erro: "Informe o Nº do Aceite gerado no ERP." };
-    const semQtd = itens.find((i) => !i.quantidade);
-    if (semQtd) return { erro: `Informe a quantidade pedida de ${semQtd.descricao || "cada modelo"}.` };
+    // BID / pedido parcial: só os modelos pedidos agora levam quantidade; os em branco ficam de fora deste pedido.
+    if (!itens.some((i) => i.quantidade)) return { erro: "Informe a quantidade pedida de ao menos um modelo." };
     if (!estoque) return { erro: "Informe se há produto acabado em estoque (sobra na expedição), conferido no ERP." };
     const passou = itens.find((i) => (i.emEstoque ?? 0) > (i.quantidade ?? 0));
     if (passou) return { erro: `${passou.descricao || "O modelo"}: o estoque usado não pode passar do pedido.` };
@@ -279,10 +279,10 @@ export async function confirmarEngenharia(_prev: FormState, formData: FormData):
   // Montagem e posições vêm do orçamento (conjugação e pré-montagem da Engenharia); aqui só se completa o que faltar
   // e se acompanha o código do item com o que a Engenharia acabou de lançar.
   const capacidadeFolha = lerSuportes(a)[0]?.qtdFolha ?? null;
-  const itens: ItemAceite[] = completarPosicoes(
-    lerItens(a.itens).map((i) => ({ ...i, codInterno: modelos.find((m) => m.id === i.modeloId)?.codInterno ?? i.codInterno })),
-    capacidadeFolha,
-  );
+  const todosItens = lerItens(a.itens).map((i) => ({ ...i, codInterno: modelos.find((m) => m.id === i.modeloId)?.codInterno ?? i.codInterno }));
+  // Só os modelos pedidos (com quantidade) entram na montagem; os de fora do pedido (BID) seguem como estão.
+  const pedidosCompletos = new Map(completarPosicoes(todosItens.filter((i) => i.quantidade), capacidadeFolha).map((i) => [i.modeloId, i]));
+  const itens: ItemAceite[] = todosItens.map((i) => pedidosCompletos.get(i.modeloId) ?? i);
   const erroMontagem = erroNaMontagem(itens, capacidadeFolha);
   if (erroMontagem) return { erro: erroMontagem };
 
