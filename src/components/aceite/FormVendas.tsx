@@ -68,6 +68,7 @@ export function FormVendas({
   const [estoques, setEstoques] = useState<Record<string, string>>(
     Object.fromEntries(aceite.itens.map((i) => [i.modeloId, i.emEstoque ? i.emEstoque.toLocaleString("pt-BR") : ""])),
   );
+  const semQuantidade = aceite.itens.filter((i) => !lerQuantidade(qtds[i.modeloId] ?? ""));
   const total = aceite.itens.reduce((s, i) => s + (lerQuantidade(qtds[i.modeloId] ?? "") ?? 0), 0);
   // A produzir = pedido menos o que sai do estoque de produto acabado (só conta se há sobra).
   const produzir = aceite.itens.reduce(
@@ -125,6 +126,14 @@ export function FormVendas({
               {qtdSO && total > qtdSO ? <b className="text-warn"> · passa da SO, confira com o cliente</b> : ""}
             </span>
           </div>
+          {semQuantidade.length > 0 && semQuantidade.length < aceite.itens.length && (
+            <div className="flex flex-col gap-1 rounded-md border border-warn/40 bg-warn-soft/40 p-2.5 text-xs">
+              <span className="font-medium text-foreground">
+                Sem quantidade, ficam de fora deste pedido: {semQuantidade.map((i) => i.descricao || "modelo").join("; ")}.
+              </span>
+              <Marcar name="pedidoParcial" defaultChecked={false} texto="Pedido parcial (BID): confirmo que esses modelos não foram pedidos agora" />
+            </div>
+          )}
           <div className={`grid grid-cols-1 gap-1.5 ${aceite.itens.length > 1 ? "md:grid-cols-2" : ""}`}>
             {aceite.itens.map((i) => (
               <div key={i.modeloId} className="grid grid-cols-[1fr_7.5rem] items-center gap-3 rounded-md border border-border px-3 py-1.5">
