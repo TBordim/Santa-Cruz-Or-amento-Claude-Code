@@ -139,6 +139,11 @@ export async function salvarVendas(_prev: FormState, formData: FormData): Promis
     if (!numero) return { erro: "Informe o Nº do Aceite gerado no ERP." };
     // BID / pedido parcial: só os modelos pedidos agora levam quantidade; os em branco ficam de fora deste pedido.
     if (!itens.some((i) => i.quantidade)) return { erro: "Informe a quantidade pedida de ao menos um modelo." };
+    // Modelo em branco só é aceito como pedido parcial (BID), confirmado de propósito: evita esquecer um modelo sem querer.
+    const foraDoPedido = itens.filter((i) => !i.quantidade);
+    if (foraDoPedido.length && formData.get("pedidoParcial") !== "on") {
+      return { erro: `Sem quantidade: ${foraDoPedido.map((i) => i.descricao || "modelo").join("; ")}. Se é pedido parcial (BID) e esses modelos ficam de fora, marque "Pedido parcial"; senão, informe a quantidade.` };
+    }
     if (!estoque) return { erro: "Informe se há produto acabado em estoque (sobra na expedição), conferido no ERP." };
     const passou = itens.find((i) => (i.emEstoque ?? 0) > (i.quantidade ?? 0));
     if (passou) return { erro: `${passou.descricao || "O modelo"}: o estoque usado não pode passar do pedido.` };
