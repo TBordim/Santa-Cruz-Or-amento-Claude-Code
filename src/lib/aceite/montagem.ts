@@ -132,11 +132,11 @@ export function completarPosicoes(itens: ItemAceite[], capacidade: number | null
 // Regras pra Engenharia confirmar o Aceite. `capacidade` = quantas cabem na folha (orçamento). Montagem e posições
 // vêm do orçamento: aqui só se confere a quantidade e se as posições não passam da folha.
 export function erroNaMontagem(itens: ItemAceite[], capacidade: number | null): string | null {
-  for (const i of itens) {
-    if (!i.quantidade) return `Falta a quantidade de ${i.descricao || "um modelo"} (Vendas).`;
-  }
+  // Modelos sem quantidade ficam de fora deste pedido (BID / pedido parcial); é preciso ao menos um com quantidade.
+  const pedidos = itens.filter((i) => i.quantidade);
+  if (!pedidos.length) return "Falta a quantidade pedida (Vendas).";
   if (capacidade) {
-    for (const m of calcularMontagens(itens)) {
+    for (const m of calcularMontagens(pedidos)) {
       if (m.posicoesUsadas > capacidade) {
         return `A montagem ${m.grupo} usa ${m.posicoesUsadas} posições, mas cabem ${capacidade} por folha.`;
       }

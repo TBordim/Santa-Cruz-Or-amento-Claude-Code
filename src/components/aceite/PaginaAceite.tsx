@@ -131,7 +131,9 @@ export async function PaginaAceite({ id, ambiente, loteId }: { id: string; ambie
   const modelos = modelosDoDoc(doc);
   const so = a.soEscolhida as unknown as PrecificacaoTier | null;
   const pms = a.pedidosMaterial;
-  const itens = lerItens(a.itens);
+  // Pedido parcial (BID): depois de Vendas, só os modelos pedidos agora aparecem; os sem quantidade ficam de fora.
+  const itensTodos = lerItens(a.itens);
+  const itens = a.etapa === "VENDAS" || !itensTodos.some((i) => i.quantidade) ? itensTodos : itensTodos.filter((i) => i.quantidade);
   const suportes = lerSuportes(a);
   const capacidade = suportes[0]?.qtdFolha ?? null;
   const especiais = acabamentosEspeciais(doc.reqCliente as ReqCliente | null);
